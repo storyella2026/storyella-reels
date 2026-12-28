@@ -1,0 +1,61 @@
+name: Verify Storyella connections
+on: workflow_dispatch
+permissions: {}
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify private report and public access controls
+        env:
+          API: ${{ vars.REELSCOPE_API }}
+          PUBLISH: ${{ secrets.REELSCOPE_PUBLISH_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, requests
+          api=os.environ['API']+'/report'
+          assert requests.get(api,timeout=20).status_code==401
+          result=requests.post(api,headers={'Authorization':'Bearer '+os.environ['PUBLISH']},timeout=40,allow_redirects=False)
+          assert result.status_code==200
+          coverage=result.json()['coverage']
+          assert set(coverage)=={'youtube','instagram'}
+          print('Views, likes and posts covered:',coverage)
+          assert all(not n or views for views,likes,n in coverage.values())
+          PY
+      - name: Verify YouTube statistics and refresh upload authorization
+        if: always()
+        env:
+          CHANNEL: ${{ vars.YT_CHANNEL_ID }}
+          KEY: ${{ secrets.YT_DATA_API_KEY }}
+          CLIENT: ${{ secrets.YT_CLIENT_ID }}
+          SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          REFRESH: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os,requests
+          e=os.environ
+          r=requests.get('https://www.googleapis.com/youtube/v3/channels',headers={'X-Goog-Api-Key':e['KEY']},params={'part':'id','id':e['CHANNEL']},timeout=20)
+          print('YouTube channel lookup',r.status_code)
+          assert r.ok and r.json()['items'][0]['id']==e['CHANNEL']
+          r=requests.post('https://oauth2.googleapis.com/token',data=dict(client_id=e['CLIENT'],client_secret=e['SECRET'],refresh_token=e['REFRESH'],grant_type='refresh_token'),timeout=20)
+          print('YouTube token refresh',r.status_code)
+          assert r.ok and r.json().get('access_token') and 'https://www.googleapis.com/auth/youtube.upload' in r.json()['scope'].split()
+          PY
+      - name: Verify generation providers without rendering
+        if: always()
+        env:
+          GEMINI: ${{ secrets.GEMINI_API_KEY }}
+          CF: ${{ secrets.CF_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,requests
+          e=os.environ
+          r=requests.get('https://api.cloudflare.com/client/v4/accounts/'+e['ACCOUNT']+'/ai/models/search',headers={'Authorization':'Bearer '+e['CF']},timeout=25)
+          print('Workers AI catalog',r.status_code)
+          assert r.ok and r.json()['success']
+          r=requests.get('https://generativelanguage.googleapis.com/v1beta/models',headers={'x-goog-api-key':e['GEMINI']},timeout=25)
+          print('Gemini catalog',r.status_code)
+          assert r.ok and r.json()['models']
+          PY
