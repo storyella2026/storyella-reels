@@ -198,6 +198,9 @@ def yashoda(i, u, v, w):
 def mountain(i, u, v, w):
     grove()
     lift = 0 if i < 7 else v if i == 7 else 1 if i == 8 else 1 - v
+    # Keep Govardhana behind the cast as it rises from the pasture.
+    if i >= 6:
+        hill(405 - 134 * lift, 460 - 228 * lift, 0.61 + 0.38 * lift)
     if i < 6:
         rect(0, 558 - 62 * v, 540, 400, ("53b6b7", "123956", 538, 775))
     for j in range(3):
@@ -222,9 +225,7 @@ def mountain(i, u, v, w):
             eye(72, -39, 6)
             oval(80, -5, 23, 14, "db9484")
     if i >= 4:
-        actor("k", 251, 303, 0.89, hands=((-71, 168), (79, 95 - 140 * lift)), nod=-9 * lift + 4 * w)
-    if i >= 6:
-        hill(316 - 45 * lift, 388 - 135 * lift, 0.83 + 0.16 * lift)
+        actor("k", 251, 303, 0.89, hands=((-71, 168), (133 - 48 * lift, 95 - 170 * lift)), nod=-9 * lift + 4 * w)
     if i < 9:
         rain()
     else:
