@@ -442,7 +442,16 @@ Avoid these titles: {_recent(recent[-4:])}""")
         if not valid_story(d):
             raise ValueError("Storyboard script failed story validation")
     else:
-        d = gemini_json(prompt, valid_story, backup=compact_story)
+        try:
+            d = gemini_json(prompt, valid_story, backup=compact_story)
+        except RuntimeError:
+            if LANGUAGE != "te" or repeat or episode["title"] != "Krishna lifts Govardhana":
+                raise
+            from govardhana_story import story
+            d = story()
+            if not valid_story(d):
+                raise
+            print("[story] Using the Telugu Govardhana storyboard after generation failed")
     for scene in d["scenes"]:
         scene.pop("art_id", None)
     d.update(category=category, topic_title=episode["title"], source=episode["source"])
