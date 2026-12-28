@@ -21,6 +21,14 @@ jobs:
           coverage=result.json()['coverage']
           assert set(coverage)=={'youtube','instagram'}
           print('Views, likes and posts covered:',coverage)
+          import re
+          report=requests.get(api,headers={'Authorization':'Bearer '+os.environ['PUBLISH']},timeout=25,allow_redirects=False)
+          report.raise_for_status()
+          for row in report.json().get('rows',[]):
+              if row.get('yt')=='cw46-UOhktA' and str(row.get('igMediaId'))=='18139307537500301':
+                  code=row.get('ig') or ''
+                  assert re.fullmatch('[A-Za-z0-9_-]{6,25}',code)
+                  print('Verified first release https://www.instagram.com/reel/'+code+'/')
           assert all(not n or views for views,likes,n in coverage.values())
           PY
       - name: Verify YouTube statistics and refresh upload authorization
