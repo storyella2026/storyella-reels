@@ -5,6 +5,7 @@ import scriptgen
 import backup_ai
 import ganga_story
 import ring_story
+import neelakantha_story
 
 
 class GenerationTests(unittest.TestCase):
@@ -30,9 +31,10 @@ class GenerationTests(unittest.TestCase):
                     return result
                 api.reset_mock()
                 api.side_effect = generate
-                # These two first editions have reviewed Telugu scripts. Verify
+                # These first editions have prepared Telugu scripts. Verify
                 # those paths as well as a fresh generation for a later edition.
-                if title in (ganga_story.TITLE, ring_story.TITLE):
+                if title in (ganga_story.TITLE, ring_story.TITLE,
+                             neelakantha_story.TITLE):
                     prepared = scriptgen.write_standalone("mythology", episode, [])
                     api.assert_not_called()
                     self.assertEqual(prepared["topic_title"], title)
@@ -43,6 +45,10 @@ class GenerationTests(unittest.TestCase):
                 self.assertEqual(result["scenes"][0]["narration"],"The ocean turns black!")
                 self.assertTrue(all("art_id" not in scene for scene in result["scenes"]))
                 api.side_effect = RuntimeError("Gemini unavailable")
+                if title == "Krishna lifts Govardhana":
+                    fallback = scriptgen.write_standalone("mythology", episode, [])
+                    self.assertEqual(fallback["topic_title"], title)
+                    episode["appearances"] = 1
                 with self.assertRaises(RuntimeError):
                     scriptgen.write_standalone("mythology", episode, [])
 

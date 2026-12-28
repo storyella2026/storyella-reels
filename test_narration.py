@@ -71,6 +71,7 @@ class VoiceTests(unittest.TestCase):
             clips=voice.make_voice(story,tmp)
         self.assertEqual(len(clips),10)
         targets=[call.kwargs["target"] for call in tts.call_args_list]
+        self.assertEqual([len(c.args[1]) for c in split.call_args_list], [3, 3, 2, 2])
         self.assertEqual(targets[0],79)
         self.assertAlmostEqual(sum(targets[1:]),79)
         self.assertLess(targets[1],targets[2])

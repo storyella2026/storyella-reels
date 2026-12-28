@@ -182,8 +182,10 @@ def make_voice(script, outdir):
         if not parts:
             print("[tts] retrying in short connected passages")
             parts=[]
-            for i in range(0,len(scenes),3):
-                group=scenes[i:i+3]
+            # Avoid leaving a single closing line without context on ten-scene takes.
+            starts = (0, 3, 6, 8) if target and len(scenes) == 10 else range(0, len(scenes), 3)
+            for i, end in zip(starts, [*starts[1:], len(scenes)]):
+                group = scenes[i:end]
                 folder=f"{outdir}/take_{i}"
                 os.makedirs(folder,exist_ok=True)
                 take=folder+"/voice.wav"
