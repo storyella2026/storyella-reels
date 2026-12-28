@@ -160,7 +160,6 @@
   "youtube_publish_at": "2026-12-28T14:30:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "a042bdac7894681d00734ad7e6a3d9f0dcc5d3334e37d66aa10f5a2fa04b3a93",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Bhagavata Purana, Book 8",
   "topic": "Shiva drinks the poison",
@@ -300,10 +299,12 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2026-12-28-evening",
   "run_id": "52279895031",
-  "time": 1798455487
+  "time": 1798455487,
+  "instagram_media_id": "18009297780045492"
  }
 ]
