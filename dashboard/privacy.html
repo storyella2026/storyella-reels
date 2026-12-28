@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy policy · Storyella ReelScope</title>
+<style>body{max-width:42rem;margin:4rem auto;padding:0 1.3rem;font:17px/1.6 system-ui;color:#172d3a;background:#f8fafc}a{color:#1755a0}h1,h2{line-height:1.25}h2{font-size:1.2rem;margin-top:2rem}nav{font-weight:600}p{margin:.7rem 0}</style></head>
+<body><nav><a href="./">Storyella ReelScope</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></nav>
+<main><h1>Privacy policy</h1>
+<p>Storyella ReelScope shows creators their YouTube and Instagram performance. The Storyella owner also runs a separate bot that produces and schedules Telugu devotional videos.</p>
+<h2>Sign-in and storage</h2>
+<p>Google provides your name, email, profile image and account identifier. The Cloudflare Worker verifies your sign-in and uses your identity to select your workspace. Your browser uses session storage for the temporary sign-in credential and filters. Signing out clears that session. Google and the hosting providers may use cookies and process network and device information when providing these services.</p>
+<h2>Connected channels</h2>
+<p>If you connect a Windsor key, the Worker stores it encrypted in Cloudflare KV under an identifier derived from your Google account. It uses Windsor to request the last 30 days of channel IDs, media identifiers, dates, titles, captions, lengths and engagement counts for your report. Disconnecting removes your saved connection. Signing out alone leaves the connection available for your next visit.</p>
+<p>The owner report uses YouTube API Services and Windsor to retrieve publication details, views, likes and comment counts. Cloudflare stores the current owner report. The owner bot uses GitHub Actions secrets for upload access and sends video files and metadata to YouTube and Instagram through their connected services. Its public GitHub repository includes publication history, workflow logs and temporary render artifacts. The bot uses Google Gemini and Cloudflare Workers AI for media generation. Signing in to the dashboard does not grant the bot permission to publish to a visitor's channel.</p>
+<h2>Access and removal</h2>
+<p>Use Disconnect in your workspace to remove saved connections. You can also <a href="https://myaccount.google.com/connections">revoke Google access</a> and remove Windsor access through your connected platform. Revocation does not remove existing posts. For help or deletion requests contact <a href="https://github.com/storyella2026">the Storyella maintainer</a> through the support address on the Google consent screen. Never post credentials in a public issue.</p>
+<p>See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and <a href="https://windsor.ai/privacy-statement/">Windsor Privacy Policy</a>.</p></main></body></html>

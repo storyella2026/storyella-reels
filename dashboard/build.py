@@ -324,7 +324,7 @@ def build():
     site.mkdir(exist_ok=False)
     for name,encrypted in assets.items():
         (site/name).write_bytes(encrypted)
-    for file in ['index.html','app.js','insights.js','account.js','preview.js','style.css','manrope.ttf','OFL.txt','icon.svg']:
+    for file in ['index.html','privacy.html','terms.html','app.js','insights.js','account.js','preview.js','style.css','manrope.ttf','OFL.txt','icon.svg']:
         shutil.copy(Path('dashboard')/file,site/file)
     for art in ART.values():
         out=site/(art+'.jpg')
