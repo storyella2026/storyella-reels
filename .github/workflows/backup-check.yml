@@ -1,0 +1,35 @@
+name: Check backup AI
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 publishing_state.py load
+      - run: python3 -m pip install requests
+      - run: python3 backup_ai.py
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+
+      - name: Validate a full Telugu story without uploads
+        if: always() && !cancelled()
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          python3 -u - <<'PY'
+          import json, devotional, scriptgen, publication
+          rows = json.load(open("posted.json",encoding="utf8"))
+          episode = devotional.select_episode(rows)
+          story = scriptgen.write_standalone("mythology",episode,[r["title"] for r in rows])
+          story["display_title"] = story["title"]
+          publication.check(story,rows)
+          print("Validated",episode["title"],len(story["scenes"]),"scenes")
+          PY

@@ -1,0 +1,72 @@
+name: Daily video batch
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "IST batch date YYYY-MM-DD"
+        required: true
+  schedule:
+    # Arm the environment timers in advance even if yesterday's run was cancelled.
+    - cron: "17 16,20 * * *"
+    - cron: "30 22,23 * * *"
+    - cron: "30 0 * * *"
+    - cron: "55 1 * * *"
+permissions:
+  contents: read
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && vars.DAILY_BATCH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      day: ${{ steps.plan.outputs.day }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          DAY: ${{ inputs.day }}
+        run: python3 batch.py plan
+  wake:
+    needs: plan
+    if: needs.plan.outputs.day != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 310
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    concurrency:
+      group: daily-${{ needs.plan.outputs.day }}-${{ matrix.at }}
+      cancel-in-progress: false
+    name: Check at ${{ matrix.at }} IST
+    environment: ${{ matrix.timer }}
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check staged videos and dispatch only missing work
+        if: vars.DAILY_BATCH_ENABLED == 'true'
+        env:
+          DAY: ${{ needs.plan.outputs.day }}
+          AT: ${{ matrix.at }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -u batch.py wake
+  timer-failure:
+    needs: [plan, wake]
+    if: always() && github.ref == 'refs/heads/main' && vars.DAILY_BATCH_ENABLED == 'true' && (needs.plan.result == 'failure' || needs.wake.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DAY: ${{ needs.plan.outputs.day }}
+        run: python3 batch.py timer-failure

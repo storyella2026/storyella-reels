@@ -1,0 +1,11 @@
+work/
+output/
+private-art/
+render-progress/
+__pycache__/
+
+.env*
+.venv/
+client_secret*.json
+token*.json
+*.pem

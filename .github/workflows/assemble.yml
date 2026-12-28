@@ -1,0 +1,197 @@
+name: Render reviewed story preview
+on:
+  workflow_dispatch:
+    inputs:
+      benchmark:
+        type: boolean
+        default: false
+        description: Compare the renderer against the exact saved slot. Produces a non-publishable sample only.
+      story:
+        required: true
+        description: Saved artwork run ID or sudama for a drawn animation preview
+      take_run:
+        description: Optional prior Sudama narration run ID
+      private_confirmed:
+        description: Original Short ID after confirming Private in Studio (blank for preflight)
+      candidates:
+        required: false
+        description: Replacement illustration run ID
+      picks:
+        required: false
+        description: Comma separated approved file stems in scene order
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    if: github.ref == 'refs/heads/main' && inputs.story != 'sudama' && inputs.candidates != '' && inputs.picks != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 publishing_state.py load
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.story }}
+          github-token: ${{ github.token }}
+          name: progress
+          path: saved
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.candidates }}
+          github-token: ${{ github.token }}
+          pattern: options-*
+          merge-multiple: true
+          path: options
+      - run: |
+          bash .github/install-media.sh ffmpeg fonts-noto-core fonts-dejavu-core libraqm0 libfribidi0 libegl1 libgles2 libgl1
+          pip install -r requirements.txt -r requirements-motion.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/story-motion
+          key: story-motion-v1
+      - run: python -u assemble.py
+        env:
+          PICKS: ${{ inputs.picks }}
+          BENCHMARK: ${{ inputs.benchmark }}
+          AUTO_CHARACTER_MOTION: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.benchmark && 'benchmark-only' || 'reel' }}
+          path: |
+            output/reel.mp4
+            output/cover.jpg
+            output/script.json
+          retention-days: 3
+          if-no-files-found: error
+  motion_preview:
+    if: >-
+      inputs.story == 'sudama' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11', cache: pip}
+      - run: |
+          bash .github/install-media.sh libegl1 libgl1 ffmpeg fonts-noto-core fonts-dejavu-core libraqm0 libfribidi0
+          pip install skia-python==144.1 requests numpy Pillow fonttools edge-tts
+      - run: python -u sudama_voice.py
+        if: inputs.take_run == ''
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - uses: actions/download-artifact@v4
+        if: inputs.take_run != ''
+        with:
+          name: take
+          run-id: ${{ inputs.take_run }}
+          github-token: ${{ github.token }}
+          path: take
+      - run: python -m unittest test_sudama_motion
+      - run: python -u sudama_motion.py take preview/sudama.mp4
+      - run: python check_sudama.py preview/sudama.mp4 take/script.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motion-preview
+          path: preview/
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: take
+          path: take/
+          retention-days: 3
+  surasa:
+    if: inputs.story == 'surasa' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REQUIRE_MOTION_CLIPS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 publishing_state.py load
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '50231678506'
+          github-token: ${{ github.token }}
+          name: take
+          path: take
+      - run: |
+          bash .github/install-media.sh libegl1 libgl1 ffmpeg fonts-noto-core fonts-dejavu-core libraqm0 libfribidi0
+          pip install skia-python==144.1 -r requirements.txt
+      - run: python -u surasa_motion.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel
+          path: output/
+          retention-days: 3
+          if-no-files-found: error
+  mithila:
+    if: inputs.story == 'mithila' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REQUIRE_MOTION_CLIPS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 publishing_state.py load
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '50303438376'
+          github-token: ${{ github.token }}
+          name: take
+          path: take
+      - run: |
+          bash .github/install-media.sh libegl1 libgl1 ffmpeg fonts-noto-core fonts-dejavu-core libraqm0 libfribidi0
+          pip install skia-python==144.1 -r requirements.txt
+      - run: python -u mithila_motion.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel
+          path: output/
+          retention-days: 3
+          if-no-files-found: error
+  replace-mithila:
+    if: inputs.story == 'replace-mithila' && github.actor == github.repository_owner && github.ref == 'refs/heads/main' && inputs.candidates == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.take_run }}
+          github-token: ${{ github.token }}
+          name: reel
+          path: output
+      - run: |
+          bash .github/install-media.sh ffmpeg
+          pip install -r requirements.txt
+      - run: python -u replace_mithila.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUIRE_MOTION_CLIPS: "1"
+          PUBLISH_TAG: reels-slots/2026-12-18-evening
+          REVIEW_RUN: ${{ inputs.take_run }}
+          REVIEW_HASH: ${{ inputs.picks }}
+          PRIVATE_CONFIRMED: ${{ inputs.private_confirmed }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
