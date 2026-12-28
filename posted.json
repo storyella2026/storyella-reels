@@ -147,10 +147,12 @@
    "fbab9b83f37f6698"
   ],
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "instagram_provider": "windsor",
   "video_sha256": "198bd2ad05d4944207decc0c880ca981eb1ebb0184d6f43ed7e367522329e292",
-  "youtube_video_id": "cw46-UOhktA"
+  "youtube_video_id": "cw46-UOhktA",
+  "instagram_media_id": "18139307537500301"
  }
 ]
