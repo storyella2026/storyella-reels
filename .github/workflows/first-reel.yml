@@ -1,0 +1,86 @@
+name: Publish reviewed first reel
+on: workflow_dispatch
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    concurrency: reels
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load reviewed master and original metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 publishing_state.py load
+          gh run download 52230646967 -n reel -D output
+          curl --fail --retry 3 -Lo output/reel.mp4 https://raw.githubusercontent.com/storyella2026/storyella-reels/f5062efdd19691a61bef38fd5826235f552a233f/reel.mp4
+          echo '198bd2ad05d4944207decc0c880ca981eb1ebb0184d6f43ed7e367522329e292  output/reel.mp4' | sha256sum -c -
+          echo 'd2d8553fd25eba7c8100dae9220edd468d00c3ebb2c5d2da14b036716fef5173  output/script.json' | sha256sum -c -
+          pip install -q requests google-api-python-client google-auth
+      - name: Publish once and checkpoint each receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_TAG: reels-slots/2026-12-28-morning
+          YT_CHANNEL_ID: ${{ vars.YT_CHANNEL_ID }}
+          YT_DATA_API_KEY: ${{ secrets.YT_DATA_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
+          WINDSOR_INSTAGRAM_ACCOUNT: ${{ vars.WINDSOR_INSTAGRAM_ACCOUNT }}
+          IG_EXPECTED_USERNAME: ${{ vars.IG_EXPECTED_USERNAME }}
+          REQUIRE_MOTION_CLIPS: '1'
+        run: |
+          python3 - <<'PY'
+          import json, os, time, subprocess, requests, hashlib
+          from pathlib import Path
+          import uploaders, publication, publishing_state, publishing_slot, windsor_publish, series
+          e=os.environ
+          tag=e['PUBLISH_TAG']
+          url='https://raw.githubusercontent.com/storyella2026/storyella-reels/f5062efdd19691a61bef38fd5826235f552a233f/reel.mp4'
+          path='output/reel.mp4'
+          s=json.loads(Path('output/script.json').read_bytes())
+          rows=json.loads(Path('posted.json').read_bytes())
+          assert not rows and s['topic_title']=='Krishna lifts Govardhana'
+          assert e['YT_CHANNEL_ID']=='UCLd7IVsrJeZ20ktTErYSIMw' and e['IG_EXPECTED_USERNAME']=='storyella2026'
+          hashes=publication.check(s,rows,rendered=True)
+          publishing_slot.guard_request(tag)
+          r=requests.get('https://www.googleapis.com/youtube/v3/channels',params={'id':e['YT_CHANNEL_ID'],'part':'statistics'},headers={'X-Goog-Api-Key':e['YT_DATA_API_KEY']},timeout=20)
+          assert r.ok and r.json()['items'][0]['statistics']['videoCount']=='0', 'Check existing channel uploads'
+          text=uploaders.caption(s,'instagram')
+          client=windsor_publish.preflight(tag,rows,text)
+          subprocess.run(['gh','api','-X','POST','repos/'+e['GITHUB_REPOSITORY']+'/git/refs','-f','ref=refs/tags/'+tag,'-f','sha='+uploaders.reservation_sha(),'--silent'],check=True)
+          row=dict(topic=s['topic_title'],source=s['source'],title=s['display_title'],episode_id=s.get('episode_id'),category=s['category'],kind='standalone',slot_tag=tag,run_id=e['GITHUB_RUN_ID'],time=int(time.time()),frame_hashes=s['frame_hashes'],narration_hashes=hashes,platforms=[],instagram_provider='windsor',video_sha256=hashlib.sha256(Path(path).read_bytes()).hexdigest())
+          def save(platform):
+              row['platforms'].append(platform)
+              if len(row['platforms'])==1:
+                  state=series.load()
+                  series.after_post(state,{'kind':'standalone'},s)
+                  series.save(state)
+              Path('posted.json').write_text(json.dumps([row],ensure_ascii=False,indent=1))
+              publishing_state.save()
+          try:
+              reply=uploaders.upload_youtube(path,s)
+          except Exception as exc:
+              print('YouTube upload unconfirmed',type(exc).__name__,getattr(getattr(exc,'resp',None),'status',None))
+          else:
+              row['youtube_video_id']=reply['id']
+              save('youtube')
+              assert reply['snippet']['channelId']==e['YT_CHANNEL_ID']
+          publishing_slot.guard_request(tag)
+          uploaders.reserve_instagram(tag)
+          row['instagram_media_id']=client.publish(dict(video_url=url,caption=text,thumb_offset=26000,share_to_feed=True,is_ai_generated=True))
+          save('instagram')
+          print('Instagram receipt',row['instagram_media_id'])
+          assert len(row['platforms'])==2
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reel
+          path: output/
+          retention-days: 3
