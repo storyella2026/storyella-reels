@@ -468,7 +468,6 @@
   "youtube_publish_at": "2026-12-29T14:30:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "cb3497e136830b97d524e32301d2875c2d5fe971e475d3e25b348c23c50ff9dc",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Valmiki Ramayana, Sundara Kanda",
   "topic": "Hanuman crosses the ocean",
@@ -612,10 +611,12 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2026-12-29-evening",
   "run_id": "52408740024",
-  "time": 1798501002
+  "time": 1798501002,
+  "instagram_media_id": "18115906073230353"
  }
 ]
