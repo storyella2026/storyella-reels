@@ -312,7 +312,6 @@
   "youtube_publish_at": "2026-12-29T02:15:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "cbc0bfc5fd14c6c764c338f65d67e4bf73cd86f068eccc6dd3ab6b434ac295d6",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Bhagavata Purana, Book 8",
   "topic": "Vishnu frees Gajendra",
@@ -456,11 +455,13 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2026-12-29-morning",
   "run_id": "52399462861",
-  "time": 1798497342
+  "time": 1798497342,
+  "instagram_media_id": "18150533671590453"
  },
  {
   "youtube_video_id": "wuYV8NL6f2w",
