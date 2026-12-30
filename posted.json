@@ -787,7 +787,6 @@
   "youtube_publish_at": "2026-12-30T14:30:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "2ded2c370424b138a85437cbdcb695aeca05ed22769da26c42dac27c9557422c",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Bhagavata Purana, Book 8",
   "topic": "Vamana asks for three steps",
@@ -930,10 +929,12 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2026-12-30-evening",
   "run_id": "52666660885",
-  "time": 1798599809
+  "time": 1798599809,
+  "instagram_media_id": "18001635267113965"
  }
 ]
