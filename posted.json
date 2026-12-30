@@ -624,7 +624,6 @@
   "youtube_publish_at": "2026-12-30T02:15:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "13952c29a208f3f476d54646f2ab8ec909c850fc7547c100d41840a11d7ae0f6",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Bhagavata Purana, Book 3",
   "topic": "Varaha raises the earth",
@@ -775,10 +774,12 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2026-12-30-morning",
   "run_id": "52627809605",
-  "time": 1798583769
+  "time": 1798583769,
+  "instagram_media_id": "18101076299680235"
  }
 ]
