@@ -5,7 +5,6 @@ from pathlib import Path
 
 
 class StoryRecovery(unittest.TestCase):
-    @patch.dict("os.environ", PUBLISH_TAG="reels-slots/2026-12-19-morning")
     @patch.object(scriptgen, "LANGUAGE", "te")
     @patch("scriptgen.gemini_json", side_effect=AssertionError)
     @patch("cloud_animation.render", return_value=["verified"])

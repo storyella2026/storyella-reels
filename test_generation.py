@@ -34,7 +34,7 @@ class GenerationTests(unittest.TestCase):
                 # These first editions have prepared Telugu scripts. Verify
                 # those paths as well as a fresh generation for a later edition.
                 if title in (ganga_story.TITLE, ring_story.TITLE,
-                             neelakantha_story.TITLE):
+                             neelakantha_story.TITLE, "Matsya guides the boat"):
                     prepared = scriptgen.write_standalone("mythology", episode, [])
                     api.assert_not_called()
                     self.assertEqual(prepared["topic_title"], title)
