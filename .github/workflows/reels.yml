@@ -34,352 +34,54 @@ on:
         description: "true = build the video but do not upload or change the series state"
         default: "true"
 permissions:
-  contents: write
-  actions: read
+  contents: read
 jobs:
-  make-and-post:
-    if: inputs.dry_run == 'true' || github.ref == 'refs/heads/main'
-    concurrency: ${{ inputs.dry_run == 'true' && github.run_id || 'reels' }}
-    outputs:
-      tag: ${{ steps.queue.outputs.tag }}
-      timer: ${{ steps.queue.outputs.timer }}
-    runs-on: ubuntu-latest
+  private-preview:
+    if: inputs.dry_run == 'true' && inputs.mode == 'auto' && inputs.language == 'te' && github.ref == 'refs/heads/review/private-matsya'
     timeout-minutes: 55
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.batch_day != '' && 'main' || github.ref }}
-      - id: history
-        run: python3 publishing_state.py load
-      - name: Preview the prepared reel for the requested slot
-        if: inputs.dry_run == 'true' && inputs.slot != ''
-        env:
-          SLOT: ${{ inputs.slot }}
-          PREPARED_SLOT: ${{ vars.PREPARED_SLOT }}
-          ARTIFACT_RUN: ${{ vars.PREPARED_REEL_RUN }}
-        run: |
-          if [[ "$(TZ=Asia/Kolkata date +%F)-$SLOT" == "$PREPARED_SLOT" && "$ARTIFACT_RUN" =~ ^[0-9]+$ ]]; then
-            echo "PREPARED_RUN=$ARTIFACT_RUN" >> "$GITHUB_ENV"
-          fi
-      - name: Check scheduled publishing slot
-        id: slot
-        if: inputs.dry_run != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SLOT: ${{ inputs.slot }}
-          PREPARED_SLOT: ${{ vars.PREPARED_SLOT }}
-          ARTIFACT_RUN: ${{ vars.PREPARED_REEL_RUN }}
-          BATCH_DAY: ${{ inputs.batch_day }}
-          ATTEMPT: ${{ inputs.attempt }}
-          REVIEW: ${{ inputs.reviewed_run }}
-          DIGEST: ${{ inputs.review_sha }}
-        run: |
-          if [[ -n "$REVIEW" || -n "$DIGEST" ]]; then
-            [[ "$REVIEW" =~ ^[0-9]+$ && "$DIGEST" =~ ^[0-9a-f]{64}$ ]] || exit 1
-            meta=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REVIEW")
-            jq -e '.head_branch=="main" and .path==".github/workflows/assemble.yml" and .event=="workflow_dispatch" and .conclusion=="success"' <<< "$meta" >/dev/null
-            echo "PREPARED_RUN=$REVIEW" >> "$GITHUB_ENV"
-            echo "REVIEW_SHA=$DIGEST" >> "$GITHUB_ENV"
-          fi
-          window=$(python3 morning.py)
-          if [[ -z "$window" ]]; then
-            echo "Outside both IST publishing windows. Skipping."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          read -r day active_slot <<< "$window"
-          SLOT=${SLOT:-$active_slot}
-          if [[ "$SLOT" != "$active_slot" ]]; then
-            echo "Requested $SLOT during the $active_slot window. Skipping."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          tag="reels-slots/$day-$SLOT"
-          echo "PUBLISH_TAG=$tag" >> "$GITHUB_ENV"
-          echo "SAVE_SLOT_PROGRESS=1" >> "$GITHUB_ENV"
-          stage=false
-          release=$(python3 -c 'from morning import target, IST; import sys; print(target(sys.argv[1]).astimezone(IST).strftime("%H:%M"))' "$tag")
-          if [[ "$(date +%s)" -lt "$(TZ=Asia/Kolkata date -d "$day $release" +%s)" ]]; then
-            stage=true
-            echo "STAGE_RELEASE=1" >> "$GITHUB_ENV"
-            echo "Preparing $day for $release IST. No early public release."
-          fi
-          matches=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
-          if grep -Fxq "refs/tags/$tag" <<< "$matches"; then
-            if [[ "$stage" == true ]]; then
-              echo "Already staged. Skipping another upload."
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-              echo "STAGE_RELEASE=0" >> "$GITHUB_ENV"
-              exit 0
-            fi
-            resume=$(jq -r --arg tag "$tag" '.[] | select(.slot_tag == $tag and .platforms == ["youtube"]) | .run_id // empty' posted.json)
-            marker="refs/tags/instagram-publish/$tag"
-            sent=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/instagram-publish/$tag" --jq '.[].ref')
-            if [[ "$resume" =~ ^[0-9]+$ ]] && ! grep -Fxq "$marker" <<< "$sent"; then
-              echo "RESUME_RUN=$resume" >> "$GITHUB_ENV"
-            else
-              echo "Slot already reserved; skipping duplicate."
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-            fi
-          fi
-          if [[ "$ATTEMPT" == resume ]] && ! grep -q '^RESUME_RUN=' "$GITHUB_ENV"; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ -z "$BATCH_DAY" && "$PREPARED_SLOT" == "$day-$SLOT" && "$ARTIFACT_RUN" =~ ^[0-9]+$ ]]; then
-            echo "PREPARED_RUN=$ARTIFACT_RUN" >> "$GITHUB_ENV"
-          fi
+          persist-credentials: false
       - uses: actions/setup-python@v5
-        if: steps.slot.outputs.skip != 'true'
-        with: { python-version: "3.11", cache: pip }
-      - run: |
+        with:
+          python-version: "3.11"
+      - name: Read published history without a writable checkout
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/publishing-state
+          git rev-parse FETCH_HEAD
+          for f in posted.json series.json; do git show FETCH_HEAD:$f > "$f"; done
+          sha256sum posted.json series.json > /tmp/before
+      - name: Install and check media dependencies
+        run: |
           bash .github/install-media.sh ffmpeg fonts-dejavu-core fonts-noto-core libraqm0 libfribidi0 libegl1 libgles2 libgl1
-          pip install -r requirements.txt
-        if: steps.slot.outputs.skip != 'true'
-      - name: Install character animation for new renders
-        if: steps.slot.outputs.skip != 'true' && env.RESUME_RUN == '' && env.PREPARED_RUN == ''
-        run: |
-          pip install -r requirements-motion.txt
-          python -m pip check
-      - uses: actions/cache@v4
-        if: steps.slot.outputs.skip != 'true' && env.RESUME_RUN == '' && env.PREPARED_RUN == ''
-        with:
-          path: ~/.cache/story-motion
-          key: story-motion-v1
-      - name: Restore optional custom character layers
-        if: github.ref == 'refs/heads/main' && steps.slot.outputs.skip != 'true' && env.RESUME_RUN == '' && env.PREPARED_RUN == ''
-        continue-on-error: true
+          pip install -r requirements.txt -r requirements-motion.txt
+          pip check
+      - name: Render without publishing credentials
         env:
-          KALIYA_RIG_KEY: ${{ secrets.KALIYA_RIG_KEY }}
-        run: python restore_rig.py
-      - name: Restore reviewed scenes for the same batch slot
-        if: env.SAVE_SLOT_PROGRESS == '1' && steps.slot.outputs.skip != 'true' && env.PREPARED_RUN == '' && env.RESUME_RUN == ''
-        uses: actions/cache/restore@v4
-        with:
-          path: render-progress
-          key: scenes-v1-${{ env.PUBLISH_TAG }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            scenes-v1-${{ env.PUBLISH_TAG }}-
-      - name: Restore a verified project script for recovery
-        if: github.ref == 'refs/heads/main' && vars.REQUIRE_MOTION_CLIPS == '1' && vars.RECOVERY_STORY_SLOT == env.PUBLISH_TAG && env.SAVE_SLOT_PROGRESS == '1' && steps.slot.outputs.skip != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          STORY_RUN: ${{ vars.RECOVERY_STORY_RUN }}
-          EXPECTED: ${{ vars.RECOVERY_STORY_SHA }}
-        run: |
-          [[ "$STORY_RUN" =~ ^[0-9]+$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          gh run download "$STORY_RUN" -n progress -D "$RUNNER_TEMP/saved-story"
-          file="$RUNNER_TEMP/saved-story/story.json"
-          echo "$EXPECTED  $file" | sha256sum -c -
-          jq -e --arg tag "$PUBLISH_TAG" '.identity[0] == $tag and (.story.scenes | length >= 10)' "$file" >/dev/null
-          mkdir -p render-progress
-          cp "$file" render-progress/story.json
-      - name: Cache local image model
-        if: vars.REQUIRE_MOTION_CLIPS != '1' && steps.slot.outputs.skip != 'true' && env.RESUME_RUN == '' && env.PREPARED_RUN == ''
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: hf-lcm-dreamshaper-v1
-      - name: Install local image model (free backup, CPU)
-        if: vars.REQUIRE_MOTION_CLIPS != '1' && steps.slot.outputs.skip != 'true' && env.RESUME_RUN == '' && env.PREPARED_RUN == ''
-        continue-on-error: true
-        run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install diffusers transformers accelerate safetensors 'opencv-python-headless>=4.10,<5'
-      - name: ${{ inputs.dry_run == 'true' && 'Render preview only' || 'Publish scheduled reel' }}
-        if: steps.slot.outputs.skip != 'true'
-        env:
-          PUBLISH_SLOT: ${{ inputs.slot || 'auto' }}
-          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
-          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          YOUTUBE_ONLY: ${{ inputs.reviewed_run != '' && inputs.youtube_only == 'true' && 'true' || 'false' }}
-          YT_DATA_API_KEY: ${{ secrets.YT_DATA_API_KEY }}
-          YT_CHANNEL_ID: ${{ vars.YT_CHANNEL_ID }}
-          GH_TOKEN: ${{ github.token }}
-          YT_CLIENT_ID: ${{ inputs.dry_run != 'true' && secrets.YT_CLIENT_ID || '' }}
-          YT_CLIENT_SECRET: ${{ inputs.dry_run != 'true' && secrets.YT_CLIENT_SECRET || '' }}
-          YT_REFRESH_TOKEN: ${{ inputs.dry_run != 'true' && secrets.YT_REFRESH_TOKEN || '' }}
-          IG_PROVIDER: ${{ vars.IG_PROVIDER }}
-          WINDSOR_API_KEY: ${{ inputs.dry_run != 'true' && secrets.WINDSOR_API_KEY || '' }}
-          WINDSOR_INSTAGRAM_ACCOUNT: ${{ vars.WINDSOR_INSTAGRAM_ACCOUNT }}
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_DIRECT_TOKEN: ${{ inputs.dry_run != 'true' && secrets.IG_DIRECT_TOKEN || '' }}
-          IG_EXPECTED_USERNAME: ${{ vars.IG_EXPECTED_USERNAME }}
-          IG_ACCESS_TOKEN: ${{ inputs.dry_run != 'true' && secrets.IG_ACCESS_TOKEN || '' }}
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          NARASIMHA_REFERENCE_JPEG: ${{ secrets.NARASIMHA_REFERENCE_JPEG }}
-          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          SAVE_IMAGE_QUOTA: "1"
-          AUTO_CHARACTER_MOTION: "1"
-          REQUIRE_MOTION_CLIPS: "1"
-          SHADOW_THEATRE: "1"
-          EPIC_CUT: "1"
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          LANGUAGE: ${{ github.event.inputs.language || 'te' }}
-          MODE: ${{ github.event.inputs.mode || 'auto' }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '' }}
-        run: python -u main.py
-      - name: Preserve approved work after a failed render
-        if: failure() && env.SAVE_SLOT_PROGRESS == '1' && hashFiles('render-progress/story.json') != ''
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: render-progress
-          key: scenes-v1-${{ env.PUBLISH_TAG }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Save posted history and series state
-        if: always() && steps.history.outcome == 'success' && inputs.dry_run != 'true' && github.ref == 'refs/heads/main'
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EPIC_CUT: "1"
+          SHADOW_THEATRE: "1"
+          REQUIRE_MOTION_CLIPS: "1"
+          AUTO_CHARACTER_MOTION: "1"
+          SAVE_IMAGE_QUOTA: "1"
+          MODE: auto
+          LANGUAGE: te
+          DRY_RUN: "1"
         run: |
-          if [[ "${{ github.repository }}" == "storyella2026/storyella-reels" ]]; then
-            python3 publishing_state.py save
-            exit 0
-          fi
-          git config user.name "reels-bot"; git config user.email "bot@users.noreply.github.com"
-          git add posted.json
-          [ -f series.json ] && git add series.json || true
-          git diff --cached --quiet || (git commit -m "update posted history and series state" && git pull --rebase -q && git push)
-      - name: Queue any processed Reel
-        id: queue
-        if: always() && inputs.dry_run != 'true'
-        run: python3 release_morning.py queue
+          python -u main.py > render.log 2>&1 || { grep -E '^\[(tts|edit|gemini|runner|backup)\]|^RuntimeError:|^ValueError:|^  File ' render.log | tail -24; exit 1; }
+          grep -F 'DRY_RUN=1: skipping upload and state update' render.log
+          sha256sum -c /tmp/before
+      - name: Encrypt preview for local review
+        run: |
+          ffprobe -v error -show_streams -of json output/reel.mp4 > output/streams.json
+          tar czf - output render.log | openssl cms -encrypt -binary -aes-256-cbc -stream -outform DER -out preview.cms review-cert.pem
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: reel
-          path: |
-            output/reel.mp4
-            output/cover.jpg
-            output/script.json
-          retention-days: 3
-          if-no-files-found: ignore
-
-  morning-release:
-    needs: make-and-post
-    if: always() && needs.make-and-post.outputs.tag != '' && inputs.dry_run != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 330
-    environment: ${{ needs.make-and-post.outputs.timer }}
-    concurrency:
-      group: instagram-release-${{ needs.make-and-post.outputs.tag }}
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.11" }
-      - name: Prepare Instagram delivery tools
-        run: |
-          python -m pip install requests
-          if ! command -v ffmpeg >/dev/null; then
-            bash .github/install-media.sh ffmpeg
-          fi
-      - name: Release processed Instagram Reel at its IST deadline
-        env:
-          PUBLISH_TAG: ${{ needs.make-and-post.outputs.tag }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IG_PROVIDER: ${{ vars.IG_PROVIDER }}
-          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
-          WINDSOR_INSTAGRAM_ACCOUNT: ${{ vars.WINDSOR_INSTAGRAM_ACCOUNT }}
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_DIRECT_TOKEN: ${{ secrets.IG_DIRECT_TOKEN }}
-          IG_EXPECTED_USERNAME: ${{ vars.IG_EXPECTED_USERNAME }}
-          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-        run: python -u release_morning.py release
-      - name: Save Instagram receipt
-        if: github.repository != 'storyella2026/storyella-reels'
-        run: |
-          git config user.name "reels-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add posted.json
-          git diff --cached --quiet || (git commit -m "Record scheduled Instagram publication" && git pull --rebase -q && git push)
-
-  update-preview:
-    needs: make-and-post
-    if: needs.make-and-post.outputs.tag != '' && github.ref == 'refs/heads/main' && vars.DASHBOARD_REPOSITORY == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run dashboard.yml --ref main -R "$GITHUB_REPOSITORY"
-
-  # The preview runs before the timed release, when the post is still hidden.
-  update-released-dashboard:
-    needs: [make-and-post, morning-release]
-    if: >-
-      always() && !cancelled() && github.ref == 'refs/heads/main' &&
-      vars.DASHBOARD_REPOSITORY == github.repository && inputs.dry_run != 'true' &&
-      needs.make-and-post.outputs.tag != '' &&
-      (needs.morning-release.result == 'success' || needs.morning-release.result == 'failure')
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    continue-on-error: true
-    permissions:
-      actions: write
-    steps:
-      - name: Refresh the upload list after release, including partial releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run dashboard.yml --ref main -R "$GITHUB_REPOSITORY"
-
-  prepare-evening:
-    needs: make-and-post
-    if: >-
-      always() && !cancelled() && github.ref == 'refs/heads/main' &&
-      inputs.batch_day != '' && inputs.slot == 'morning' && inputs.follow_evening == 'true' &&
-      inputs.dry_run == 'false' && vars.DAILY_BATCH_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - name: Start evening render using updated story history
-        env:
-          DAY: ${{ inputs.batch_day }}
-          ATTEMPT: ${{ inputs.attempt }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          export TZ=Asia/Kolkata
-          [[ "$DAY" == "$(date +%F)" && "$(date +%H)" =~ ^0[4567]$ ]] || exit 1
-          gh workflow run reels.yml --ref main -R "$GITHUB_REPOSITORY" -f batch_day="$DAY" -f slot=evening -f attempt="$ATTEMPT" -f dry_run=false
-
-  alert-release:
-    needs: [make-and-post, morning-release]
-    if: always() && needs.morning-release.result == 'failure' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.make-and-post.outputs.tag }}
-        run: python3 batch.py alert
-
-  alert-generation:
-    needs: make-and-post
-    if: >-
-      always() && github.ref == 'refs/heads/main' && inputs.dry_run == 'false' &&
-      (inputs.attempt != '04:00' && inputs.attempt != '05:00') && needs.make-and-post.result == 'failure'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Notify owner when the last attempt fails
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DAY: ${{ inputs.batch_day }}
-          SLOT: ${{ inputs.slot }}
-        run: python3 batch.py generation-failed
+          name: private-preview
+          path: preview.cms
+          retention-days: 1
+          if-no-files-found: error
