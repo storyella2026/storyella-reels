@@ -1089,7 +1089,6 @@
   "youtube_publish_at": "2026-12-31T02:15:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "1cf6cf41e12a53e972911f2a2ecc36560ba23a224640d90ce3f72235b21e1cae",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Bhagavata Purana, Book 10",
   "topic": "Krishna subdues Kaliya",
@@ -1241,10 +1240,12 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2026-12-31-morning",
   "run_id": "52862353091",
-  "time": 1798673858
+  "time": 1798673858,
+  "instagram_media_id": "18135306013854537"
  }
 ]
