@@ -98,6 +98,45 @@ class Fixture(unittest.TestCase):
                      ("success", True, False, False), ("success", True, True, True)]:
             self.assertFalse(s.permitted("inert", *args))
 
+    def test_temporary_remote_reuses_proposal_and_leaves_main_alone(self):
+        # Two distinct local bare repositories and a fake PR endpoint.
+        with tempfile.TemporaryDirectory() as tmp:
+            upstream = str(Path(tmp, "source.git").resolve())
+            destination = str(Path(tmp, "own.git").resolve())
+            self.change("MODEL_COMPARISON.md", "fresh text\n")
+            s.git("clone", "-q", "--bare", ".", upstream)
+            s.git("switch", "-q", "-c", "installation", self.base)
+            Path(s.BASE).write_text(self.base + "\n")
+            parent = self.commit()
+            s.git("init", "-q", "--bare", destination)
+            s.git("remote", "add", "origin", destination)
+            s.git("push", "-q", "origin", "HEAD:refs/heads/main")
+            prs = []
+
+            def endpoint(path, method="GET", **fields):
+                if path.startswith("actions/"):
+                    return {"workflow_runs": []}
+                if path.startswith("pulls?"):
+                    return prs
+                self.assertEqual((method, path), ("POST", "pulls"))
+                branch = fields["head"]
+                head = s.git("ls-remote", "origin", "refs/heads/" + branch).split()[0]
+                pr = dict(state="open", number=1, html_url="fixture",
+                          head=dict(ref=branch, sha=head, repo={"full_name": s.OWNER}))
+                prs.append(pr)
+                return pr
+
+            with patch.object(s, "DEST", destination), patch.object(s, "UPSTREAM", upstream), \
+                    patch.dict(os.environ, GH_TOKEN="fixture", TIP=self.tip), \
+                    patch.object(s, "gh", endpoint), patch.object(s, "summary"), patch.object(s, "output") as emit:
+                s.propose(parent)
+                s.propose(parent)
+            self.assertEqual(len(prs), 1)
+            self.assertEqual(emit.call_args_list[0], emit.call_args_list[1])
+            self.assertEqual(s.git("ls-remote", "origin", "refs/heads/main").split()[0], parent)
+            self.assertEqual(s.git("show", prs[0]["head"]["sha"] + ":" + s.BASE), self.tip)
+            self.assertEqual(Path(s.BASE).read_text().strip(), self.base)
+
     def test_renamed_file(self):
         Path("MODEL_COMPARISON.md").rename("video2.py")
         self.assertEqual(s.plan(".", self.base, self.commit(), self.base)[2], "manual")
