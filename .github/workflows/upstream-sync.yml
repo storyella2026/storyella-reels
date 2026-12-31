@@ -1,0 +1,123 @@
+name: Review upstream updates
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions: {}
+concurrency:
+  group: storyella-upstream
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'storyella2026/storyella-reels' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      tip: ${{ steps.check.outputs.tip }}
+    steps:
+      - name: Fetch trusted Storyella revision without credentials
+        run: |
+          git init -q
+          git remote add origin https://github.com/storyella2026/storyella-reels.git
+          git fetch -q --no-tags --depth=1 origin refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout -q --detach "$GITHUB_SHA"
+      - id: check
+        run: python3 -I .github/upstream_sync.py check
+  propose:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    outputs:
+      head: ${{ steps.pr.outputs.head }}
+      expected: ${{ steps.pr.outputs.expected }}
+      number: ${{ steps.pr.outputs.number }}
+      level: ${{ steps.pr.outputs.level }}
+    steps:
+      - name: Fetch trusted Storyella revision without credentials
+        run: |
+          git init -q
+          git remote add origin https://github.com/storyella2026/storyella-reels.git
+          git fetch -q --no-tags --depth=1 origin refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout -q --detach "$GITHUB_SHA"
+      - id: pr
+        env:
+          TIP: ${{ needs.check.outputs.tip }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/upstream_sync.py propose
+  validate:
+    needs: propose
+    if: needs.propose.outputs.head != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - name: Fetch trusted Storyella revision without credentials
+        run: |
+          git init -q
+          git remote add origin https://github.com/storyella2026/storyella-reels.git
+          git fetch -q --no-tags --depth=1 origin refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout -q --detach "$GITHUB_SHA"
+      - name: Check trusted policy fixtures and exact candidate tree
+        env:
+          HEAD_SHA: ${{ needs.propose.outputs.head }}
+          EXPECTED: ${{ needs.propose.outputs.expected }}
+        run: |
+          python3 .github/test_upstream_sync.py
+          git fetch -q --no-tags origin "$HEAD_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          test "$(git rev-parse "$HEAD_SHA^{tree}")" = "$EXPECTED"
+          test "$(git show -s --format=%P "$HEAD_SHA")" = "$GITHUB_SHA"
+          git diff --check HEAD "$HEAD_SHA"
+      - name: Exercise the candidate offline with trusted tests and dependencies
+        if: needs.propose.outputs.level == 'review'
+        env:
+          HEAD_SHA: ${{ needs.propose.outputs.head }}
+        run: |
+          set -eu
+          sandbox=$(mktemp -d)
+          chmod 755 "$sandbox"
+          git archive "$HEAD_SHA" | tar -x -C "$sandbox"
+          cp test_*.py "$sandbox/"
+          python3 -m pip install -q --target "$sandbox/deps" -r requirements.txt
+          cd "$sandbox"
+          sudo unshare --net -- setpriv --reuid=nobody --regid=nogroup --clear-groups --no-new-privs \
+            env -i HOME=/tmp PATH=/usr/bin:/bin PYTHONPATH="$sandbox/deps" \
+            "$(command -v python3)" -B -m unittest test_epic_edit test_cloud_animation test_motion_clips test_publication test_runtime test_morning test_publishing_state > /dev/null 2>&1
+  finish:
+    needs: [check, propose, validate]
+    if: always() && !cancelled() && needs.propose.result == 'success' && needs.propose.outputs.head != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+      statuses: write
+      pull-requests: write
+      contents: write
+    steps:
+      - name: Fetch trusted Storyella revision without credentials
+        run: |
+          git init -q
+          git remote add origin https://github.com/storyella2026/storyella-reels.git
+          git fetch -q --no-tags --depth=1 origin refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout -q --detach "$GITHUB_SHA"
+      - name: Record the exact check and respect review requirements
+        env:
+          HEAD_SHA: ${{ needs.propose.outputs.head }}
+          NUMBER: ${{ needs.propose.outputs.number }}
+          EXPECTED: ${{ needs.propose.outputs.expected }}
+          LEVEL: ${{ needs.propose.outputs.level }}
+          RESULT: ${{ needs.validate.result }}
+          TIP: ${{ needs.check.outputs.tip }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/upstream_sync.py finish

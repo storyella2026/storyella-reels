@@ -49,6 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.batch_day != '' && 'main' || github.ref }}
+          persist-credentials: ${{ inputs.dry_run != 'true' }}
       - id: history
         run: python3 publishing_state.py load
       - name: Preview the prepared reel for the requested slot
@@ -194,9 +195,9 @@ jobs:
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_ONLY: ${{ inputs.reviewed_run != '' && inputs.youtube_only == 'true' && 'true' || 'false' }}
-          YT_DATA_API_KEY: ${{ secrets.YT_DATA_API_KEY }}
+          YT_DATA_API_KEY: ${{ inputs.dry_run != 'true' && secrets.YT_DATA_API_KEY || '' }}
           YT_CHANNEL_ID: ${{ vars.YT_CHANNEL_ID }}
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ inputs.dry_run != 'true' && github.token || '' }}
           YT_CLIENT_ID: ${{ inputs.dry_run != 'true' && secrets.YT_CLIENT_ID || '' }}
           YT_CLIENT_SECRET: ${{ inputs.dry_run != 'true' && secrets.YT_CLIENT_SECRET || '' }}
           YT_REFRESH_TOKEN: ${{ inputs.dry_run != 'true' && secrets.YT_REFRESH_TOKEN || '' }}
@@ -207,7 +208,7 @@ jobs:
           IG_DIRECT_TOKEN: ${{ inputs.dry_run != 'true' && secrets.IG_DIRECT_TOKEN || '' }}
           IG_EXPECTED_USERNAME: ${{ vars.IG_EXPECTED_USERNAME }}
           IG_ACCESS_TOKEN: ${{ inputs.dry_run != 'true' && secrets.IG_ACCESS_TOKEN || '' }}
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY: ${{ inputs.dry_run != 'true' && secrets.YOUTUBE_API_KEY || '' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           NARASIMHA_REFERENCE_JPEG: ${{ secrets.NARASIMHA_REFERENCE_JPEG }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -219,7 +220,7 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           LANGUAGE: ${{ github.event.inputs.language || 'te' }}
           MODE: ${{ github.event.inputs.mode || 'auto' }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ inputs.dry_run != 'true' && secrets.GITHUB_TOKEN || '' }}
           DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '' }}
         run: python -u main.py
       - name: Preserve approved work after a failed render
@@ -298,7 +299,7 @@ jobs:
 
   update-preview:
     needs: make-and-post
-    if: needs.make-and-post.outputs.tag != '' && github.ref == 'refs/heads/main' && vars.DASHBOARD_REPOSITORY == github.repository
+    if: inputs.dry_run != 'true' && needs.make-and-post.outputs.tag != '' && github.ref == 'refs/heads/main' && vars.DASHBOARD_REPOSITORY == github.repository
     runs-on: ubuntu-latest
     permissions:
       actions: write

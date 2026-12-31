@@ -16,7 +16,7 @@ import requests
 SPACE = "https://lightricks-ltx-video-distilled.hf.space"
 COMMONS = "https://commons.wikimedia.org/w/api.php"
 HEADERS = {
-    "User-Agent": "DevotionalReels/1.0 (https://github.com/VENKATESH7569/ai-reels-bot)"
+    "User-Agent": "DevotionalReels/1.0 (https://github.com/storyella2026/storyella-reels)"
 }
 
 
