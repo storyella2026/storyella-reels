@@ -1,30 +1,29 @@
-"""Original Telugu narration for the ten existing Matsya animation beats."""
-
+"""Storyella's first Telugu telling of Bhagavata Purana 8.24."""
 TITLE = "Matsya guides the boat"
 
 
 def story():
-    from storyboards import BOARDS
-
-    lines = [
-        "అరచేతిలో ఓ చేప విలవిలలాడింది!",
-        "సత్యవ్రతుడు దాన్ని ఎలా కాపాడాడు?",
-        "పెద్ద చేపలకు అది ఆహారం కాకూడదని, రాజు తన కమండలంలో ఉంచాడు. ఒక్క రాత్రిలోనే ఆ పాత్ర దానికి సరిపోకుండా పోయింది.",
-        "చెరువులో వదిలితే చెరువంత పెరిగింది. సముద్రానికి తీసుకెళ్లేసరికి రాజుకు అర్థమైంది. తనను ఆశ్రయించిన ఆ చిన్న చేప సాక్షాత్తూ శ్రీమహావిష్ణువని!",
-        "ఇంకా ఏడు రోజుల్లో ప్రళయం వస్తుందని మత్స్యమూర్తి హెచ్చరించాడు. అప్పటికి ఒక నావ వస్తుందనీ, విత్తనాలన్నీ సిద్ధం చేసుకోమనీ చెప్పాడు.",
-        "ఏడో రోజు కుండపోత వాన మొదలైంది. నీరు భూమిని ముంచెత్తింది. రాజు విత్తనాలూ, ఔషధ మొక్కలూ తీసుకుని సప్తర్షులతో కలిసి నావ ఎక్కాడు.",
-        "చుట్టూ చీకటి. పెనుగాలికి నావ దిక్కుతోచక ఊగిపోతోంది. అప్పుడే అలల మధ్య బంగారు కాంతితో ఒక పెద్ద కొమ్ము కనిపించింది.",
-        "అది మత్స్యమూర్తి కొమ్ము! విష్ణువు చెప్పినట్టే సత్యవ్రతుడు వాసుకి అనే సర్పాన్ని తాడుగా చేసుకుని, నావను ఆ కొమ్ముకు గట్టిగా కట్టాడు.",
-        "ఎంత పెద్ద అల ఎదురైనా నావ ఇక దారి తప్పలేదు. మత్స్యమూర్తి ముందుకు సాగుతుంటే వెనకే నావ కూడా సాగింది.",
-        "ఆ రోజు రాజు తన అరచేతుల్లో దాచుకున్న చిన్న చేపే, ఇప్పుడు ఆ రాజునీ, ఋషులనీ, మళ్లీ మొలకెత్తాల్సిన విత్తనాలనీ కాపాడింది.",
+    cast = {
+        "Satyavrata": "Devout king with a dark topknot, short beard, saffron dhoti and one white shoulder cloth",
+        "Matsya": "Radiant golden fish with flowing fins, a single horn emerges only in the flood",
+    }
+    shots = [
+        ("ఈ చేపను వదలొద్దు!", "A tiny golden Matsya trembles in Satyavrata's cupped palms at dawn"),
+        ("లేకపోతే పెద్ద చేపలు మింగేస్తాయి!", "Satyavrata lifts tiny Matsya away from the river's dark fish toward a brass water pot"),
+        ("నదిలో తర్పణం ఇస్తున్న సత్యవ్రతుడికి ఆ చిన్న చేప మొర వినిపించింది. దాన్ని తన కమండలంలో ఉంచాడు. తెల్లారేసరికి ఆ పాత్రే సరిపోలేదు.", "Satyavrata peers at Matsya filling the brass pot, tail over the rim"),
+        ("పెద్ద తొట్టిలోకి మార్చాడు. అదీ చాలలేదు. చెరువులో వదిలితే, చూస్తుండగానే ఆ చెరువంతా నిండిపోయేలా పెరిగింది ఆ చేప!", "Satyavrata on a stone bank watches Matsya rise across the entire lake"),
+        ("ఇది సామాన్యమైన చేప కాదని గ్రహించి నమస్కరించాడు సత్యవ్రతుడు. మత్స్యరూపంలో ఉన్న శ్రీహరి, ఏడో రోజున ప్రళయం రాబోతోందని హెచ్చరించాడు.", "Satyavrata bows to divine Matsya under gathering storm clouds"),
+        ("దేవుడు చెప్పినట్టే ఒక పెద్ద నావ వచ్చేసింది. సత్యవ్రతుడు విత్తనాలనూ, ఔషధ మొక్కలనూ భద్రపరచి, సప్తర్షులతో కలిసి నావ ఎక్కాడు.", "Satyavrata loads woven baskets of seeds and medicinal plants onto a wooden boat with seven sages"),
+        ("కుండపోత వర్షం మొదలైంది. కొండలు కూడా నీటిలో మునిగిపోయాయి. చుట్టూ చీకటి. అలల మధ్య నావ ఎటు పోతోందో తెలియలేదు.", "Satyavrata grips the gunwale as the wooden boat pitches between enormous dark waves"),
+        ("అప్పుడే బంగారు కాంతితో కనిపించాడు మత్స్యమూర్తి. వాసుకిని తాడుగా చేసుకుని ఆ మహామత్స్యం కొమ్ముకి నావను కట్టాడు సత్యవ్రతుడు.", "Satyavrata secures a line from the prow to the single horn of giant Matsya"),
+        ("అలలు ఎంత ఎత్తుకు ఎగసినా నావ ఇక దారి తప్పలేదు. మత్స్యమూర్తి ముందుకు సాగుతూ ఆ నావను నడిపించాడు.", "Matsya pulls the boat through high swells, Satyavrata follows the golden path"),
+        ("ఒకప్పుడు సత్యవ్రతుడి అరచేతుల్లో ఆశ్రయం పొందిన చిన్న చేపే, ఇప్పుడు సత్యవ్రతుణ్ణీ, సప్తర్షుల్నీ, కొత్త సృష్టికి కావాల్సిన విత్తనాల్నీ కాపాడింది.", "Matsya guides the boat into golden dawn, Satyavrata kneels beside the precious seed baskets"),
     ]
-    cast = {"Matsya": "Golden divine fish with a single horn", "Satyavrata": "Ascetic king with tied hair"}
-    scenes = [dict(narration=line, image_prompt=beat,
-                   characters=list(cast) if i != 5 else ["Satyavrata"])
-              for i, (line, beat) in enumerate(zip(lines, BOARDS[TITLE].split("|"), strict=True))]
-    return dict(title="మత్స్యావతారం | చిన్న చేప సత్యవ్రతుడి నావను ఎలా కాపాడింది?",
-                cover_title="మత్స్యమూర్తి నావ", instagram_hook=lines[0],
-                description="ఒక్క రాత్రిలో కమండలం కూడా ఆ చేపకు చిన్నదైపోయింది. ప్రళయంలో అదే చేప సత్యవ్రతుడి నావకు దారి చూపింది.",
-                discussion_question="సత్యవ్రతుడు నావలో విత్తనాలను ఎందుకు తీసుకెళ్లాడు?",
-                hashtags=["MatsyaAvatar", "LordVishnu", "TeluguStories"],
+    scenes = [dict(narration=line, image_prompt=prompt, characters=[n for n in cast if n in prompt])
+              for line, prompt in shots]
+    return dict(title="సత్యవ్రతుడు కాపాడిన చేప ప్రళయంలో ఏం చేసింది?",
+                cover_title="చిన్న చేపే రక్షకుడు", instagram_hook=shots[0][0],
+                description="చిన్న చేపను కాపాడిన సత్యవ్రతుడికి ప్రళయంలో ఆ చేపే దారి చూపింది. భాగవతంలోని మత్స్యావతార కథ.",
+                discussion_question="సత్యవ్రతుడు తన నావలో విత్తనాలను ఎందుకు భద్రపరిచాడు?",
+                hashtags=["MatsyaAvatar", "SriHari", "TeluguStories"], mood="devotional",
                 characters=cast, scenes=scenes, voice_gender="male", storyboard_only=True)

@@ -448,8 +448,7 @@ Avoid these titles: {_recent(recent[-4:])}""")
             return True
         return generate(brief,adapt,0.55)
     import matsya_story, ganga_story, ring_story, neelakantha_story
-    if (LANGUAGE == "te" and episode["title"] == matsya_story.TITLE and not repeat
-            and os.getenv("PUBLISH_TAG") == "reels-slots/2026-12-19-morning"):
+    if LANGUAGE == "te" and episode["title"] == matsya_story.TITLE and not repeat:
         d = matsya_story.story()
         if not valid_story(d):
             raise ValueError("Matsya script failed story validation")
