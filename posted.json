@@ -942,7 +942,6 @@
   "youtube_publish_at": "2026-12-31T14:30:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "a5a20119a03b06c68b1361e634d97589a3d50a4ada1fda6ee97954ce8ddc44b6",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Bhagavata Purana, Book 7",
   "topic": "Narasimha appears from the pillar",
@@ -1078,11 +1077,13 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2026-12-31-evening",
   "run_id": "52854783591",
-  "time": 1798670752
+  "time": 1798670752,
+  "instagram_media_id": "18031810985867619"
  },
  {
   "youtube_video_id": "1dIQBbk27OY",
