@@ -39,7 +39,7 @@ permissions:
 jobs:
   make-and-post:
     if: inputs.dry_run == 'true' || github.ref == 'refs/heads/main'
-    concurrency: reels
+    concurrency: ${{ inputs.dry_run == 'true' && github.run_id || 'reels' }}
     outputs:
       tag: ${{ steps.queue.outputs.tag }}
       timer: ${{ steps.queue.outputs.timer }}
@@ -140,6 +140,7 @@ jobs:
         if: steps.slot.outputs.skip != 'true' && env.RESUME_RUN == '' && env.PREPARED_RUN == ''
         run: |
           pip install -r requirements-motion.txt
+          python -m pip check
       - uses: actions/cache@v4
         if: steps.slot.outputs.skip != 'true' && env.RESUME_RUN == '' && env.PREPARED_RUN == ''
         with:
@@ -196,16 +197,16 @@ jobs:
           YT_DATA_API_KEY: ${{ secrets.YT_DATA_API_KEY }}
           YT_CHANNEL_ID: ${{ vars.YT_CHANNEL_ID }}
           GH_TOKEN: ${{ github.token }}
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_CLIENT_ID: ${{ inputs.dry_run != 'true' && secrets.YT_CLIENT_ID || '' }}
+          YT_CLIENT_SECRET: ${{ inputs.dry_run != 'true' && secrets.YT_CLIENT_SECRET || '' }}
+          YT_REFRESH_TOKEN: ${{ inputs.dry_run != 'true' && secrets.YT_REFRESH_TOKEN || '' }}
           IG_PROVIDER: ${{ vars.IG_PROVIDER }}
-          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
+          WINDSOR_API_KEY: ${{ inputs.dry_run != 'true' && secrets.WINDSOR_API_KEY || '' }}
           WINDSOR_INSTAGRAM_ACCOUNT: ${{ vars.WINDSOR_INSTAGRAM_ACCOUNT }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_DIRECT_TOKEN: ${{ secrets.IG_DIRECT_TOKEN }}
+          IG_DIRECT_TOKEN: ${{ inputs.dry_run != 'true' && secrets.IG_DIRECT_TOKEN || '' }}
           IG_EXPECTED_USERNAME: ${{ vars.IG_EXPECTED_USERNAME }}
-          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_ACCESS_TOKEN: ${{ inputs.dry_run != 'true' && secrets.IG_ACCESS_TOKEN || '' }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           NARASIMHA_REFERENCE_JPEG: ${{ secrets.NARASIMHA_REFERENCE_JPEG }}
@@ -214,6 +215,7 @@ jobs:
           AUTO_CHARACTER_MOTION: "1"
           REQUIRE_MOTION_CLIPS: "1"
           SHADOW_THEATRE: "1"
+          EPIC_CUT: "1"
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           LANGUAGE: ${{ github.event.inputs.language || 'te' }}
           MODE: ${{ github.event.inputs.mode || 'auto' }}
