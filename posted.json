@@ -1420,7 +1420,6 @@
   "youtube_publish_at": "2027-01-01T14:30:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "22d5f134b91e9c7d89ca183ea20e983f20010264ab367423d05befb44b24b62b",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Valmiki Ramayana, Sundara Kanda 1",
   "topic": "Hanuman meets Surasa",
@@ -1555,10 +1554,12 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2027-01-01-evening",
   "run_id": "53055665723",
-  "time": 1798760154
+  "time": 1798760154,
+  "instagram_media_id": "18065454662652554"
  }
 ]
