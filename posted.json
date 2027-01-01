@@ -1254,7 +1254,6 @@
   "youtube_publish_at": "2027-01-01T02:15:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "a009bd93b65bb630b31922ca2a6c11bb6b9ce74bb5ed56e2a07c440b22b6d423",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Bhagavata Purana 8.24",
   "topic": "Matsya guides the boat",
@@ -1408,11 +1407,13 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2027-01-01-morning",
   "run_id": "53048713555",
-  "time": 1798756538
+  "time": 1798756538,
+  "instagram_media_id": "18035802113864225"
  },
  {
   "youtube_video_id": "vmGXB9UDfBA",
