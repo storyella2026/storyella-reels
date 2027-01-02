@@ -1567,7 +1567,6 @@
   "youtube_publish_at": "2027-01-02T14:30:00Z",
   "instagram_provider": "windsor",
   "video_sha256": "3c13f161036fc84624fb8c37b77a420ba80dffb6a017657ed17c9ff701e82178",
-  "instagram_queued": true,
   "episode_id": null,
   "source": "Bhagavata Purana 10.80–81",
   "topic": "Krishna welcomes Sudama",
@@ -1703,11 +1702,13 @@
   "kind": "standalone",
   "category": "mythology",
   "platforms": [
-   "youtube"
+   "youtube",
+   "instagram"
   ],
   "slot_tag": "reels-slots/2027-01-02-evening",
   "run_id": "53216879279",
-  "time": 1798846879
+  "time": 1798846879,
+  "instagram_media_id": "18383823043214367"
  },
  {
   "youtube_video_id": "Qf3nGtpxQCk",
